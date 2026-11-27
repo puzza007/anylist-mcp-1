@@ -62,6 +62,7 @@ router.post("/setup", async (req, res) => {
  * Log in to AnyList with the submitted credentials (always), then check the
  * default list if one was given. A default list that doesn't exist is allowed
  * once login has succeeded. Returns an error message, or null on success.
+ * Always disconnects the client afterwards, so a check leaves no websocket open.
  */
 export async function verifyCredentials(client, defaultList) {
   try {
@@ -71,6 +72,8 @@ export async function verifyCredentials(client, defaultList) {
   } catch (err) {
     if (client.client && err.message.includes("not found")) return null;
     return `Could not connect to AnyList: ${err.message}`;
+  } finally {
+    await client.disconnect().catch(() => {});
   }
 }
 

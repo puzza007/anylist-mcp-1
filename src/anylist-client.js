@@ -98,7 +98,12 @@ class AnyListClient {
     await client.login();
     console.error('Successfully authenticated with AnyList');
 
-    await client.getLists();
+    try {
+      await client.getLists();
+    } catch (error) {
+      client.teardown(); // login() opened a websocket; don't leak it
+      throw error;
+    }
     this.client = client;
   }
 

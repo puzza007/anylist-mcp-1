@@ -17,6 +17,10 @@ function fakeClient({ loginOk = true, lists = ["Groceries"] } = {}) {
       this.calls.push(`connect:${name}`);
       if (!lists.includes(name)) throw new Error(`Failed to connect to AnyList: List "${name}" not found.`);
     },
+    async disconnect() {
+      this.calls.push("disconnect");
+      this.client = null;
+    },
   };
 }
 
@@ -25,7 +29,7 @@ describe("verifyCredentials", () => {
     const client = fakeClient({ loginOk: false });
     const error = await verifyCredentials(client, "");
     assert.match(error, /401/);
-    assert.deepEqual(client.calls, ["login"]);
+    assert.deepEqual(client.calls, ["login", "disconnect"]);
   });
 
   it("rejects bad credentials when a default list is given", async () => {
@@ -36,16 +40,18 @@ describe("verifyCredentials", () => {
   it("accepts good credentials without a default list", async () => {
     const client = fakeClient();
     assert.equal(await verifyCredentials(client, undefined), null);
-    assert.deepEqual(client.calls, ["login"]);
+    assert.deepEqual(client.calls, ["login", "disconnect"]);
   });
 
   it("accepts good credentials with an existing default list", async () => {
     const client = fakeClient();
     assert.equal(await verifyCredentials(client, "Groceries"), null);
-    assert.deepEqual(client.calls, ["login", "connect:Groceries"]);
+    assert.deepEqual(client.calls, ["login", "connect:Groceries", "disconnect"]);
   });
 
   it("still accepts good credentials when the default list doesn't exist", async () => {
-    assert.equal(await verifyCredentials(fakeClient(), "Typo List"), null);
+    const client = fakeClient();
+    assert.equal(await verifyCredentials(client, "Typo List"), null);
+    assert.deepEqual(client.calls, ["login", "connect:Typo List", "disconnect"]);
   });
 });
